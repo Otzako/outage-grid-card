@@ -42,6 +42,7 @@ const OG_I18N = {
 
 const OG_OUT = "#2f4a7d";
 const OG_ON = "#f6d365";
+const OG_ON_DARK = "hsl(44 42% 56%)";
 
 function ogLang(hass) {
   const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
@@ -106,6 +107,8 @@ class OutageGridCard extends HTMLElement {
   _render() {
     if (!this.shadowRoot || !this._c) return;
     const L = ogLang(this._hass);
+    const dark = !!(this._hass && this._hass.themes && this._hass.themes.darkMode);
+    const ON = dark ? OG_ON_DARK : OG_ON;
     const now = new Date();
     const base = new Date(); base.setHours(0, 0, 0, 0);
     const dayStart = new Date(base); dayStart.setDate(base.getDate() + this._day);
@@ -122,16 +125,16 @@ class OutageGridCard extends HTMLElement {
       }
       const offPct = segs.reduce((t, x) => t + (x[1] - x[0]), 0);
       totalMin += offPct * 0.6;
-      let bg = OG_ON, color = "#222", shadow = "";
+      let bg = ON, color = "#1f1f1f", shadow = "";
       if (offPct >= 99.9) {
         bg = OG_OUT; color = "#fff";
       } else if (segs.length) {
         const st = []; let pos = 0;
         for (const [a, b] of segs) {
-          st.push(`${OG_ON} ${pos}% ${a}%`, `${OG_OUT} ${a}% ${b}%`);
+          st.push(`${ON} ${pos}% ${a}%`, `${OG_OUT} ${a}% ${b}%`);
           pos = b;
         }
-        st.push(`${OG_ON} ${pos}% 100%`);
+        st.push(`${ON} ${pos}% 100%`);
         bg = `linear-gradient(90deg, ${st.join(",")})`;
         color = "#fff"; shadow = "text-shadow:0 0 3px rgba(0,0,0,.9);";
       }
