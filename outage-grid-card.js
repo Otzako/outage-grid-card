@@ -11,6 +11,7 @@ const OG_I18N = {
     eHint: "Зазвичай потрібен календар Planned Outages вашої черги.",
     eNone: "Календарі Svitlo Yeah не знайдено. Перевірте, що інтеграція встановлена.",
     eTitle: "Заголовок", eSum: "Показувати підсумок «Заплановано без світла»", eNext: "Показувати «Наступне відключення»",
+    eBlue: "Відключення — синім кольором (за замовчуванням жовтим)",
   },
   ru: {
     title: "График отключений",
@@ -24,6 +25,7 @@ const OG_I18N = {
     eHint: "Обычно нужен календарь Planned Outages вашей очереди.",
     eNone: "Календари Svitlo Yeah не найдены. Проверьте, что интеграция установлена.",
     eTitle: "Заголовок", eSum: "Показывать итог «Запланировано без света»", eNext: "Показывать «Следующее отключение»",
+    eBlue: "Отключение — синим цветом (по умолчанию жёлтым)",
   },
   en: {
     title: "Outage schedule",
@@ -37,12 +39,13 @@ const OG_I18N = {
     eHint: "Usually you need the Planned Outages calendar of your queue.",
     eNone: "No Svitlo Yeah calendars found. Check that the integration is installed.",
     eTitle: "Title", eSum: "Show the “Scheduled without power” total", eNext: "Show “Next outage”",
+    eBlue: "Show outages in blue (default: yellow)",
   },
 };
 
-const OG_OUT = "#2f4a7d";
-const OG_ON = "#f6d365";
-const OG_ON_DARK = "hsl(44 42% 56%)";
+const OG_BLUE = "#2f4a7d";
+const OG_YEL = "#f6d365";
+const OG_YEL_DARK = "hsl(44 42% 56%)";
 
 function ogLang(hass) {
   const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
@@ -108,7 +111,11 @@ class OutageGridCard extends HTMLElement {
     if (!this.shadowRoot || !this._c) return;
     const L = ogLang(this._hass);
     const dark = !!(this._hass && this._hass.themes && this._hass.themes.darkMode);
-    const ON = dark ? OG_ON_DARK : OG_ON;
+    const YEL = dark ? OG_YEL_DARK : OG_YEL;
+    const outBlue = !!this._c.outage_blue;
+    const OUTC = outBlue ? OG_BLUE : YEL;
+    const ONC = outBlue ? YEL : OG_BLUE;
+    const txt = (c) => (c === OG_BLUE ? "#fff" : "#1f1f1f");
     const now = new Date();
     const base = new Date(); base.setHours(0, 0, 0, 0);
     const dayStart = new Date(base); dayStart.setDate(base.getDate() + this._day);
@@ -125,16 +132,16 @@ class OutageGridCard extends HTMLElement {
       }
       const offPct = segs.reduce((t, x) => t + (x[1] - x[0]), 0);
       totalMin += offPct * 0.6;
-      let bg = ON, color = "#1f1f1f", shadow = "";
+      let bg = ONC, color = txt(ONC), shadow = "";
       if (offPct >= 99.9) {
-        bg = OG_OUT; color = "#fff";
+        bg = OUTC; color = txt(OUTC);
       } else if (segs.length) {
         const st = []; let pos = 0;
         for (const [a, b] of segs) {
-          st.push(`${ON} ${pos}% ${a}%`, `${OG_OUT} ${a}% ${b}%`);
+          st.push(`${ONC} ${pos}% ${a}%`, `${OUTC} ${a}% ${b}%`);
           pos = b;
         }
-        st.push(`${ON} ${pos}% 100%`);
+        st.push(`${ONC} ${pos}% 100%`);
         bg = `linear-gradient(90deg, ${st.join(",")})`;
         color = "#fff"; shadow = "text-shadow:0 0 3px rgba(0,0,0,.9);";
       }
@@ -287,7 +294,8 @@ class OutageGridCardEditor extends HTMLElement {
           <input id="ttl" type="text">
         </div>
         <label class="chk"><input type="checkbox" id="sum"><span>${L.eSum}</span></label>
-        <label class="chk"><input type="checkbox" id="nxt"><span>${L.eNext}</span></label>`;
+        <label class="chk"><input type="checkbox" id="nxt"><span>${L.eNext}</span></label>
+        <label class="chk"><input type="checkbox" id="blu"><span>${L.eBlue}</span></label>`;
       this.querySelector("#ent").addEventListener("change",
         e => this._fire({ ...this._config, entity: e.target.value }));
       this.querySelector("#ttl").addEventListener("change",
@@ -296,6 +304,8 @@ class OutageGridCardEditor extends HTMLElement {
         e => this._fire({ ...this._config, show_summary: e.target.checked }));
       this.querySelector("#nxt").addEventListener("change",
         e => this._fire({ ...this._config, show_next: e.target.checked }));
+      this.querySelector("#blu").addEventListener("change",
+        e => this._fire({ ...this._config, outage_blue: e.target.checked }));
     }
 
     const sel = this.querySelector("#ent");
@@ -311,6 +321,7 @@ class OutageGridCardEditor extends HTMLElement {
     if (ttl.value !== val) ttl.value = val;
     this.querySelector("#sum").checked = !!this._config.show_summary;
     this.querySelector("#nxt").checked = !!this._config.show_next;
+    this.querySelector("#blu").checked = !!this._config.outage_blue;
   }
 }
 
