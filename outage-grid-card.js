@@ -45,7 +45,7 @@ const OG_I18N = {
 
 const OG_BLUE = "#2f4a7d";
 const OG_YEL = "#f6d365";
-const OG_YEL_DARK = "hsl(44 42% 56%)";
+const OG_YEL_DARK = "hsl(40 65% 63%)";
 
 function ogLang(hass) {
   const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
